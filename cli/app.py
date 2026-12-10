@@ -3,7 +3,7 @@ import sys
 
 from colorama import init
 
-from modules import DNSLookup, PortScanner, TechDetector, WebSecAuditor, SQLIScanner
+from modules import DNSLookup, PortScanner, TechDetector, WebSecAuditor, SQLIScanner, XssScanner, DDos
 
 
 BLUE = '\033[34m'
@@ -41,21 +41,25 @@ def banner():
 
 def menu():
 	print("\n")
+	print(YELLOW)
 	print("[1] dns lookup")
 	print("[2] port scanner")
 	print("[3] website technology detector")
 	print("[4] website security auditor")
 	print("[5] sql injection scanner")
+	print("[6] Xss scanner")
+	print("[7] DDos Attack")
 	print("[0] Exit")
+	print(RESET)
 
 def main():
-	os.system('cls')
 	while 1:
+		os.system('cls')
 		banner()
 		menu()
 		choice = input("\n[?] Select option: ").strip()
 		if choice == "0":
-			print("\n[+] Exiting DNS Lookup...")
+			print("\n[+] Exiting ...")
 			sys.exit()
 		elif choice == "1":
 			DNSLookup.main()
@@ -67,3 +71,7 @@ def main():
 			WebSecAuditor.main()
 		elif choice == "5":
 			SQLIScanner.main()
+		elif choice == "6":
+			XssScanner.main()
+		elif choice == "7":
+			DDos.main()

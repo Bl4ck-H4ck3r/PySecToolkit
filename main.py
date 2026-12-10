@@ -1,3 +1,4 @@
+import sys
 from cli import app
 try:
     import socket, requests, dns.resolver, dns.reversename, ssl
@@ -9,7 +10,20 @@ except:
     print('[!] installing libraries.')
     os.system('pip install -r requirements.txt')
     print('libraries were installed successfully.')
-    sys.exit()
+    
 
-if __name__ == '__main__':
-	app.main()
+BLUE = '\033[34m'
+GREEN = '\033[92m'
+RED = '\033[31m'
+YELLOW = "\033[33m"
+LINK = "\033[94m"
+RESET = "\033[0;0m"
+
+init()
+
+if __name__ == "__main__":
+    try:
+        app.main()
+    except KeyboardInterrupt as e:
+        print(RED+str(e))
+        sys.exit()

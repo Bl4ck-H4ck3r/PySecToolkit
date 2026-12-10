@@ -1,3 +1,6 @@
+#!/usr/bin/python
+'''Created by Bl4ck-H4ck3r'''
+
 import time
 from datetime import datetime
 import socket
@@ -92,7 +95,6 @@ def menu():
 def get_ports():
     if choice == "0":
         print("\n[+] Exiting Port Scanner...")
-        break
     elif choice == "1":
         return list(COMMON_PORTS.keys())
     elif choice == "2":
