@@ -12,6 +12,9 @@ GREEN = '\033[92m'
 RED = '\033[31m'
 YELLOW = "\033[33m"
 LINK = "\033[94m"
+MAGNETA = '\033[35m'
+CYAN = '\033[36m'
+WHITE = '\033[39m'
 RESET = "\033[0;0m"
 
 init()
@@ -53,13 +56,14 @@ SQL_ERRORS = {
 FINDINGS = []
 
 def banner():
-    print("=" * 60)
-    print("          PySecToolkit - SQL Injection Auditor")
-    print("=" * 60)
+    print()
+    print(BLUE+"=" * 55)
+    print(RED+"          PySecToolkit - SQL Injection Auditor"+RESET)
+    print(BLUE+"=" * 55)
+    print(RESET)
 
 def normalize_url(url):
     url = url.strip()
-
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     parsed = urlparse(url)
@@ -91,13 +95,13 @@ def detect_sql_errors(content):
     return detected
 
 def analyze_page(url, session):
-    print("\n[*] Fetching target page...")
+    print(LINK+"\n[*] Fetching target page..."+RESET)
     try:
         response = session.get(
             url,
             timeout=TIMEOUT
         )
-        print(f"[+] Status Code: {response.status_code}")
+        print(GREEN+f"[+] Status Code: {response.status_code}"+RESET)
         errors = detect_sql_errors(response.text)
         if errors:
             for database in errors:
@@ -107,10 +111,10 @@ def analyze_page(url, session):
                     f"Database error signature found at {url}"
                 )
         else:
-            print("[+] No visible SQL error signatures found.")
+            print(RED+"[-] No visible SQL error signatures found."+RESET)
         return response
     except requests.RequestException as error:
-        print(f"[-] Request failed: {error}")
+        print(RED+f"[-] Request failed: {error}"+RESET)
         return None
 
 def discover_get_parameters(url):
@@ -119,11 +123,11 @@ def discover_get_parameters(url):
         parsed.query,
         keep_blank_values=True
     )
-    print("\n[+] GET Parameters:")
+    print(GREEN+"\n[+] GET Parameters:"+RESET)
     if not parameters:
-        print("    No GET parameters found.")
+        print(RED+"    No GET parameters found."+RESET)
     for key, value in parameters:
-        print(f"    {key} = {value}")
+        print(GREEN+f"    {key} = {value}"+RESET)
     return parameters
 
 def discover_forms(response):
@@ -132,7 +136,7 @@ def discover_forms(response):
         "html.parser"
     )
     forms = soup.find_all("form")
-    print(f"\n[+] Forms Found: {len(forms)}")
+    print(GREEN+f"\n[+] Forms Found: {len(forms)}"+RESET)
     discovered = []
     for index, form in enumerate(forms, 1):
         action = form.get("action") or response.url
@@ -150,6 +154,7 @@ def discover_forms(response):
                 "name": name,
                 "type": input_type
             })
+        print(GREEN)
         print(f"\n[*] Form #{index}")
         print(f"    Action: {action}")
         print(f"    Method: {method.upper()}")
@@ -158,6 +163,7 @@ def discover_forms(response):
                 f"    Field: {field['name']} "
                 f"({field['type']})"
             )
+        print(RESET)
         discovered.append({
             "action": action,
             "method": method,
@@ -166,56 +172,63 @@ def discover_forms(response):
     return discovered
 
 def final_report():
-    print("\n")
+    print(GREEN)
     print("=" * 60)
     print("              SQL INJECTION REPORT")
     print("=" * 60)
+    print(RESET)
     if not FINDINGS:
-        print("\n[+] No SQL Injection indicators detected.")
+        print(RED+"\n[-] No SQL Injection indicators detected."+GREEN)
     for index, finding in enumerate(FINDINGS, 1):
+        print(GREEN)
         print(
             f"\n[{index}] [{finding['category']}] "
             f"{finding['detail']}"
         )
         print(f"    Evidence: {finding['evidence']}")
     print("\n[+] Total Findings:", len(FINDINGS))
+    print(RESET)
     high = sum(
         1 for item in FINDINGS
         if item["category"] == "HIGH"
     )
     if high:
+        print(YELLOW)
         print(
             "[!] Conclusion: Database error disclosures "
             "were detected. Manual security assessment is required."
         )
     else:
+        print(RED)
         print(
-            "[+] Conclusion: No visible SQL error disclosures "
+            "[-] Conclusion: No visible SQL error disclosures "
             "were detected. This does not prove SQL Injection "
             "is absent."
         )
     print("=" * 60)
+    print(RESET)
 
 def main():
     FINDINGS.clear()
     banner()
-    target = input("\n[?] Enter target URL: ").strip()
-    if not target:
-        print("[-] URL cannot be empty.")
-        return
-    try:
-        target = normalize_url(target)
-        session = requests.Session()
-        session.headers.update(HEADERS)
-        print(f"\n[+] Target: {target}")
-        response = analyze_page(target, session)
-        if response is None:
+    while 1:
+        target = input("\n[?] Enter target URL (enter to exit): ").strip()
+        if not target:
+            print(RED+"[-] URL cannot be empty."+RESET)
             return
-        discover_get_parameters(response.url)
-        discover_forms(response)
-        final_report()
-        session.close()
-    except ValueError as error:
-        print(f"[-] {error}")
-    except KeyboardInterrupt:
-        print("\n[-] Scan interrupted.")
+        try:
+            target = normalize_url(target)
+            session = requests.Session()
+            session.headers.update(HEADERS)
+            print(LINK+f"\n[*] Target: {target}"+RESET)
+            response = analyze_page(target, session)
+            if response is None:
+                return
+            discover_get_parameters(response.url)
+            discover_forms(response)
+            final_report()
+            session.close()
+        except ValueError as error:
+            print(RED+f"[-] {error}"+RESET)
+        except KeyboardInterrupt:
+            print(RED+"\n[-] Scan interrupted."+RESET)

@@ -1,3 +1,6 @@
+#!/usr/bin/python
+'''Created by Bl4ck-H4ck3r'''
+
 import sys
 from cli import app
 try:

@@ -16,6 +16,9 @@ GREEN = '\033[92m'
 RED = '\033[31m'
 YELLOW = "\033[33m"
 LINK = "\033[94m"
+MAGNETA = '\033[35m'
+CYAN = '\033[36m'
+WHITE = '\033[39m'
 RESET = "\033[0;0m"
 
 init()
@@ -31,9 +34,11 @@ FINDINGS = []
 TESTED = set()
 
 def banner():
-    print("=" * 55)
-    print("          PySecToolkit - XSS Scanner")
-    print("=" * 55)
+    print()
+    print(BLUE+"=" * 55)
+    print(RED+"          PySecToolkit - XSS Scanner")
+    print(BLUE+"=" * 55)
+    print(RESET)
 
 def normalize_url(url):
     url = url.strip()
@@ -84,7 +89,7 @@ def send_request(url, params):
         )
         return response
     except requests.RequestException as error:
-        print(f"[ERROR] Request failed: {error}")
+        print(RED+f"[ERROR] Request failed: {error}"+RESET)
         return None
 
 def add_finding(url, parameter, context, status):
@@ -100,15 +105,17 @@ def test_parameter(url, parameter, original_params):
     marker = "XSSCANARY" + uuid.uuid4().hex[:12]
     test_params = original_params.copy()
     test_params[parameter] = marker
-    print(f"\n[*] Testing parameter: {parameter}")
+    print(LINK+f"\n[*] Testing parameter: {parameter}"+RESET)
     response = send_request(url, test_params)
     if response is None:
         return
     result = analyze_reflection(response, marker)
     if result:
+        print(YELLOW)
         print("[!] Input reflection detected")
         print(f"    Context: {result['context']}")
         print(f"    HTTP Status: {result['status']}")
+        print(RESET)
         add_finding(
             url,
             parameter,
@@ -116,7 +123,7 @@ def test_parameter(url, parameter, original_params):
             result["status"]
         )
     else:
-        print("[-] No reflection detected")
+        print(RED+"[-] No reflection detected"+RESET)
 
 def discover_url_parameters(target):
     parsed = urlparse(target)
@@ -152,7 +159,7 @@ def discover_url_parameters(target):
         )
 
 def discover_get_forms(target):
-    print("\n[*] Discovering GET Forms...")
+    print(LINK+"\n[*] Discovering GET Forms..."+RESET)
     try:
         response = requests.get(
             target,
@@ -161,7 +168,7 @@ def discover_get_forms(target):
         )
         soup = BeautifulSoup(response.text, "html.parser")
     except requests.RequestException as error:
-        print(f"[ERROR] Form discovery failed: {error}")
+        print(RED+f"\n[ERROR] Form discovery failed: {error}"+RESET)
         return
     forms = soup.find_all("form")
     for index, form in enumerate(forms, start=1):
@@ -186,9 +193,11 @@ def discover_get_forms(target):
             inputs[name] = field.get("value", "")
         if not inputs:
             continue
+        print(GREEN)
         print(f"\n[+] GET Form #{index}")
         print(f"    Action: {action}")
         print(f"    Inputs: {list(inputs.keys())}")
+        print(RESET)
         for parameter in inputs:
             if len(TESTED) >= MAX_TESTS:
                 return
@@ -203,13 +212,14 @@ def discover_get_forms(target):
             )
 
 def final_report():
-    print("\n")
+    print(GREEN)
     print("=" * 55)
     print("             XSS SCANNER REPORT")
     print("=" * 55)
     print(f"\nTotal Findings: {len(FINDINGS)}")
+    print(RESET)
     if not FINDINGS:
-        print("\n[+] No reflected inputs detected.")
+        print(RED+"\n[+] No reflected inputs detected."+RESET)
         return
     for index, finding in enumerate(FINDINGS, start=1):
         context = finding["context"]
@@ -223,27 +233,31 @@ def final_report():
             risk = "MEDIUM REVIEW PRIORITY"
         else:
             risk = "REVIEW REQUIRED"
+        print(GREEN)
         print(f"\nFinding #{index}")
         print(f"URL       : {finding['url']}")
         print(f"Parameter : {finding['parameter']}")
         print(f"Context   : {context}")
         print(f"HTTP      : {finding['status']}")
         print(f"Priority  : {risk}")
+        print(RESET)
+    print(RED)
     print("\n" + "=" * 55)
     print("Reflection findings are not confirmed XSS.")
     print("=" * 55)
+    print(RESET)
 
 def main():
     banner()
     while 1:
-        target = input("\nEnter Target URL: ").strip()
+        target = input("\n[?] Enter Target URL (enter to exit): ").strip()
         try:
             target = normalize_url(target)
         except ValueError as error:
             print(f"[ERROR] {error}")
             return
-        print("\n[*] Starting XSS Scan...")
-        print("[*] Mode: Non-executing reflection analysis")
+        print(LINK+"\n[*] Starting XSS Scan...")
+        print("[*] Mode: Non-executing reflection analysis"+RESET)
         discover_url_parameters(target)
         if len(TESTED) < MAX_TESTS:
             discover_get_forms(target)

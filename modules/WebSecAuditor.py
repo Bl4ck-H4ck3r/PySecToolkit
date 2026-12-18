@@ -12,6 +12,9 @@ GREEN = '\033[92m'
 RED = '\033[31m'
 YELLOW = "\033[33m"
 LINK = "\033[94m"
+MAGNETA = '\033[35m'
+CYAN = '\033[36m'
+WHITE = '\033[39m'
 RESET = "\033[0;0m"
 
 init()
